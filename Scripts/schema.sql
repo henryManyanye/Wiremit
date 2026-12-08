@@ -7,15 +7,14 @@ CREATE TABLE IF NOT EXISTS recipients(
     name TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS transfers(
-    id TEXT PRIMARY KEY, 
+    id TEXT PRIMARY KEY DEFAULT (CONCAT(RANDOM(), '-', DATE('now'))), 
     customer_id INTEGER REFERENCES customers(id), 
     recipient_id INTEGER REFERENCES recipients(id), 
-    amount REAL,
-    fee REAL,
+    amount REAL CHECK(amount >= 10 AND amount <= 1000),
+    fee REAL CHECK(fee = amount * 0.03 OR fee = 2),
     total REAL,
-    status CHECK (status IN ("PENDING", "PAID", "FAILED", "CANCELLED")),
-    created_at DEFAULT datetime('now'),
-    name TEXT NOT NULL
+    status TEXT CHECK (status IN ('PENDING', 'PAID', 'FAILED', 'CANCELLED')),
+    created_at TEXT GENERATED ALWAYS AS (datetime('now'))
 );
 
 INSERT INTO customers
@@ -26,5 +25,7 @@ INSERT INTO customers
 INSERT INTO recipients
                 VALUES (1, 'Jane'),
                        (2, 'John'),
-                       (3, 'Jim');
+                       (3, 'Jim'),
                        (4, 'Sean');
+
+ 
