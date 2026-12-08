@@ -58,3 +58,5 @@ nunit-*.xml
 
 # app settings files
 # appsettings*.json
+
+wiremit.db

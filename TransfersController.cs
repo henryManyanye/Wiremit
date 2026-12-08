@@ -1,3 +1,4 @@
+using System.Net;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
@@ -14,20 +15,82 @@ public class TransfersController : Controller
         transferService.initialiaseDatabase();
     }
 
-    // [HttpGet("health")]
-    // public async Task<IActionResult> GetHealth(TransferService transferService)
-    // {
-    //     return Ok();
-    // }
+    [HttpGet("health")]
+    public async Task<IActionResult> GetHealth(TransferService transferService)
+    {
+        return Ok("hey there");
+    }
 
-    // [HttpPost("transfers")]
-    // public async Task<IActionResult> Transfer(
-    //     [FromBody] Transfer transfer,
-    //     TransferService transferService
-    // )
-    // {
-    //     return Ok();
-    // }
+    [HttpPost("transfers")]
+    public async Task<IActionResult> Transfer(
+        [FromBody] Transfer transfer,
+        TransferService transferService
+    )
+    {
+        Transaction transaction = new Transaction();
+
+        if (transfer.amount < 10 || transfer.amount > 1000)
+        {
+            return StatusCode(400, "Enter correct amount");
+        }
+
+        bool customerExists = await transferService.GetCustomer(transfer.customerId);
+        if (customerExists)
+        {
+            Console.WriteLine("Customer exists");
+        }
+        else
+        {
+            Console.WriteLine("Customer does not exist");
+            return StatusCode(400, "Enter correct customer id");
+        }
+
+        bool recipientBelongsToCustomer = await transferService.GetCustomerAndRecipient(transfer);
+        if (recipientBelongsToCustomer)
+        {
+            Console.WriteLine("recipient Belongs To Customer");
+        }
+        else
+        {
+            Console.WriteLine("recipient does not Belong To Customer");
+            return StatusCode(400, "Enter correct recipient id");
+        }
+
+        decimal fee = transfer.amount * 0.03m;
+        if (fee < 2)
+        {
+            fee = 2;
+        }
+
+        decimal total = transfer.amount + fee;
+        string status = "PENDING";
+        string createdAt = DateTime.Now.ToString(
+            "yyyy-MM-dd HH:MM:SS",
+            System.Globalization.CultureInfo.InvariantCulture
+        );
+
+        Console.WriteLine($"amount: {transfer.amount}");
+        Console.WriteLine($"fee: {fee}");
+        Console.WriteLine($"total: {total}");
+        Console.WriteLine($"status: {status}");
+        Console.WriteLine($"createdAt: {createdAt}");
+
+        var rand = new Random();
+
+        transaction.id = rand.Next(5000, 10000).ToString() + "TRANSFERID";
+        transaction.customerId = transfer.customerId;
+        transaction.recipientId = transfer.recipientId;
+        transaction.amount = transfer.amount;
+        transaction.fee = fee;
+        transaction.total = total;
+        transaction.status = status;
+        transaction.createdAt = createdAt;
+
+        Console.WriteLine($" transaction.id: {transaction.id}");
+
+        await transferService.Transfer(transaction);
+        return StatusCode(201, "Created.");
+    }
 
     // [HttpGet("transfers/{id}")]
     // public async Task<IActionResult> GetTransfer(string id, TransferService transferService)
