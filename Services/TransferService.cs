@@ -187,4 +187,61 @@ public class TransferService()
             ;
         }
     }
+
+    public async Task<List<Wiremit.Models.Transaction>> GetCustomerTransfers(long id)
+    {
+        try
+        {
+            using var connection = new SqliteConnection($"Filename={dbpath}");
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                @$"
+                SELECT * FROM transfers
+                WHERE customer_id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$id", id);
+
+            using var reader = command.ExecuteReader();
+
+            if (reader.HasRows)
+            {
+                Console.WriteLine($"Reader has rows {reader.HasRows}");
+                System.Data.DataTable table = new System.Data.DataTable();
+                table.Load(reader);
+
+                List<Wiremit.Models.Transaction> transfers = new List<Wiremit.Models.Transaction>();
+                transfers = (
+                    from DataRow dr in table.Rows
+                    select new Wiremit.Models.Transaction()
+                    {
+                        id = dr["id"].ToString(),
+                        customerId = Convert.ToInt64(dr["customer_id"]),
+                        recipientId = Convert.ToInt64(dr["recipient_id"]),
+                        amount = Convert.ToDecimal(dr["amount"]),
+                        fee = Convert.ToDecimal(dr["fee"]),
+                        total = Convert.ToDecimal(dr["total"]),
+                        status = dr["status"].ToString(),
+                        createdAt = dr["created_at"].ToString(),
+                    }
+                ).ToList();
+
+                return transfers;
+            }
+            else
+            {
+                Console.WriteLine($"Reader has rows {reader.HasRows}");
+                List<Wiremit.Models.Transaction> transfers = new List<Wiremit.Models.Transaction>();
+                return transfers;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new List<Wiremit.Models.Transaction>();
+            ;
+        }
+    }
 }

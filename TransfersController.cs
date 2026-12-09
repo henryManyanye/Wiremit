@@ -114,9 +114,18 @@ public class TransfersController : Controller
     //     return Ok();
     // }
 
-    // [HttpGet("customers/{id}/transfers")]
-    // public async Task<IActionResult> GetCustomerTransfers(long id, TransferService transferService)
-    // {
-    //     return Ok();
-    // }
+    [HttpGet("customers/{id:long}/transfers")]
+    public async Task<IActionResult> GetCustomerTransfers(long id, TransferService transferService)
+    {
+        List<Wiremit.Models.Transaction> transfers = await transferService.GetCustomerTransfers(id);
+        Console.WriteLine($"Transfer count {transfers.Count}");
+        if (transfers.Count > 0)
+        {
+            return Ok(transfers);
+        }
+        else
+        {
+            return StatusCode(404, "Transfer doesn't exist");
+        }
+    }
 }
