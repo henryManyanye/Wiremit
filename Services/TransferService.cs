@@ -188,7 +188,7 @@ public class TransferService()
         }
     }
 
-    public async Task<List<Wiremit.Models.Transaction>> GetCustomerTransfers(long id)
+    public async Task<List<Wiremit.Models.Transaction>> GetCustomerTransfers(long id, string status)
     {
         try
         {
@@ -196,12 +196,25 @@ public class TransferService()
             connection.Open();
 
             using var command = connection.CreateCommand();
-            command.CommandText =
-                @$"
+            if (status is not null)
+            {
+                command.CommandText =
+                    @$"
+                SELECT * FROM transfers
+                WHERE customer_id = $id AND status = $status
+                ORDER BY created_at DESC;
+            ";
+                command.Parameters.AddWithValue("$status", status);
+            }
+            else
+            {
+                command.CommandText =
+                    @$"
                 SELECT * FROM transfers
                 WHERE customer_id = $id
                 ORDER BY created_at DESC;
             ";
+            }
 
             command.Parameters.AddWithValue("$id", id);
 

@@ -131,10 +131,18 @@ public class TransfersController : Controller
         }
     }
 
-    [HttpGet("customers/{id:long}/transfers")]
-    public async Task<IActionResult> GetCustomerTransfers(long id, TransferService transferService)
+    [HttpGet("customers/{id:long}/transfers/")]
+    [HttpGet("customers/{id:long}/transfers/{status?}")]
+    public async Task<IActionResult> GetCustomerTransfers(
+        long id,
+        TransferService transferService,
+        string status = null
+    )
     {
-        List<Wiremit.Models.Transaction> transfers = await transferService.GetCustomerTransfers(id);
+        List<Wiremit.Models.Transaction> transfers = await transferService.GetCustomerTransfers(
+            id,
+            status
+        );
         Console.WriteLine($"Transfer count {transfers.Count}");
         if (transfers.Count > 0)
         {
