@@ -199,7 +199,8 @@ public class TransferService()
             command.CommandText =
                 @$"
                 SELECT * FROM transfers
-                WHERE customer_id = $id;
+                WHERE customer_id = $id
+                ORDER BY created_at DESC;
             ";
 
             command.Parameters.AddWithValue("$id", id);
@@ -271,6 +272,18 @@ public class TransferService()
         {
             Console.WriteLine(e);
             return 0;
+        }
+    }
+
+    public async Task<bool> isDatabaseReachable()
+    {
+        if (!File.Exists(dbpath))
+        {
+            return false;
+        }
+        else
+        {
+            return true;
         }
     }
 }

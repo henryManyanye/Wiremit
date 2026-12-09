@@ -1,3 +1,4 @@
+using System.IO;
 using System.Net;
 using System.Threading.Tasks;
 using System.Transactions;
@@ -19,7 +20,15 @@ public class TransfersController : Controller
     [HttpGet("health")]
     public async Task<IActionResult> GetHealth(TransferService transferService)
     {
-        return Ok("hey there");
+        bool isDatabaseReachable = await transferService.isDatabaseReachable();
+        if (isDatabaseReachable != true)
+        {
+            return StatusCode(503, "Database unreachable");
+        }
+        else
+        {
+            return Ok("Database reachable");
+        }
     }
 
     [HttpPost("transfers")]
