@@ -1,3 +1,4 @@
+using System.Data;
 using System.IO;
 using System.Transactions;
 using Microsoft.Data.Sqlite;
@@ -18,28 +19,33 @@ public class TransferService()
             .Build();
 
         dbpath = Path.Combine(Directory.GetCurrentDirectory(), "wiremit.db");
-        using (File.Create(dbpath, 4096, FileOptions.Asynchronous))
-            ;
 
-        string schemaScript = config.GetValue<string>("Files:schema_script");
-        string queriesScript = config.GetValue<string>("Files:queries_script");
-
-        using StreamReader sr = new StreamReader(schemaScript);
-        string script = sr.ReadToEnd();
-
-        try
+        Console.WriteLine($"Database Path: {dbpath}");
+        if (!File.Exists(dbpath))
         {
-            using var connection = new SqliteConnection($"Filename={dbpath}");
-            connection.Open();
+            using (File.Create(dbpath, 4096, FileOptions.Asynchronous))
+                ;
 
-            using var command = connection.CreateCommand();
-            command.CommandText = script;
+            string schemaScript = config.GetValue<string>("Files:schema_script");
+            string queriesScript = config.GetValue<string>("Files:queries_script");
 
-            command.ExecuteNonQuery();
-        }
-        catch (Exception e)
-        {
-            Console.WriteLine(e);
+            using StreamReader sr = new StreamReader(schemaScript);
+            string script = sr.ReadToEnd();
+
+            try
+            {
+                using var connection = new SqliteConnection($"Filename={dbpath}");
+                connection.Open();
+
+                using var command = connection.CreateCommand();
+                command.CommandText = script;
+
+                command.ExecuteNonQuery();
+            }
+            catch (Exception e)
+            {
+                Console.WriteLine(e);
+            }
         }
     }
 
@@ -47,26 +53,28 @@ public class TransferService()
     {
         try
         {
-            using var connection = new SqliteConnection($"Filename={dbpath}");
-            connection.Open();
+            using (var connection = new SqliteConnection($"Filename={dbpath}"))
+            {
+                connection.Open();
 
-            using var command = connection.CreateCommand();
-            command.CommandText = $"""
-                    INSERT INTO transfers
-                    VALUES($id, $customer_id, $recipient_id, $amount, $fee, $total, $status, $created_at);
-                """;
+                using var command = connection.CreateCommand();
+                command.CommandText = $"""
+                        INSERT INTO transfers
+                        VALUES($id, $customer_id, $recipient_id, $amount, $fee, $total, $status, $created_at);
+                    """;
 
-            command.Parameters.AddWithValue("$id", transaction.id);
-            command.Parameters.AddWithValue("$customer_id", transaction.customerId);
-            command.Parameters.AddWithValue("$recipient_id", transaction.recipientId);
-            command.Parameters.AddWithValue("$amount", transaction.amount);
-            command.Parameters.AddWithValue("$fee", transaction.fee);
-            command.Parameters.AddWithValue("$total", transaction.total);
-            command.Parameters.AddWithValue("$status", transaction.status);
-            command.Parameters.AddWithValue("$created_at", transaction.createdAt);
+                command.Parameters.AddWithValue("$id", transaction.id);
+                command.Parameters.AddWithValue("$customer_id", transaction.customerId);
+                command.Parameters.AddWithValue("$recipient_id", transaction.recipientId);
+                command.Parameters.AddWithValue("$amount", transaction.amount);
+                command.Parameters.AddWithValue("$fee", transaction.fee);
+                command.Parameters.AddWithValue("$total", transaction.total);
+                command.Parameters.AddWithValue("$status", transaction.status);
+                command.Parameters.AddWithValue("$created_at", transaction.createdAt);
 
-            int rows = command.ExecuteNonQuery();
-            Console.WriteLine($"Affected rows: {rows}");
+                int rows = command.ExecuteNonQuery();
+                Console.WriteLine($"Affected rows: {rows}");
+            }
         }
         catch (SqliteException e)
         {
@@ -82,11 +90,10 @@ public class TransferService()
             connection.Open();
 
             using var command = connection.CreateCommand();
-            command.CommandText =
-                @$"
-                SELECT * FROM customers
-                WHERE id = {id};
-            ";
+            command.CommandText = $"""
+                    SELECT * FROM customers
+                    WHERE id = {id};
+                """;
 
             using var reader = command.ExecuteReader();
 
@@ -121,6 +128,63 @@ public class TransferService()
         {
             Console.WriteLine(e);
             return false;
+        }
+    }
+
+    public async Task<List<Wiremit.Models.Transaction>> GetTransfer(string id)
+    {
+        try
+        {
+            using var connection = new SqliteConnection($"Filename={dbpath}");
+            connection.Open();
+
+            using var command = connection.CreateCommand();
+            command.CommandText =
+                @$"
+                SELECT * FROM transfers
+                WHERE id = $id;
+            ";
+
+            command.Parameters.AddWithValue("$id", id);
+
+            using var reader = command.ExecuteReader();
+
+            if (reader.HasRows)
+            {
+                Console.WriteLine($"Reader has rows {reader.HasRows}");
+                System.Data.DataTable table = new System.Data.DataTable();
+                table.Load(reader);
+
+                List<Wiremit.Models.Transaction> transfers = new List<Wiremit.Models.Transaction>();
+                transfers = (
+                    from DataRow dr in table.Rows
+                    select new Wiremit.Models.Transaction()
+                    {
+                        id = dr["id"].ToString(),
+                        customerId = Convert.ToInt64(dr["customer_id"]),
+                        recipientId = Convert.ToInt64(dr["recipient_id"]),
+                        amount = Convert.ToDecimal(dr["amount"]),
+                        fee = Convert.ToDecimal(dr["fee"]),
+                        total = Convert.ToDecimal(dr["total"]),
+                        status = dr["status"].ToString(),
+                        createdAt = dr["created_at"].ToString(),
+                    }
+                ).ToList();
+
+                return transfers;
+            }
+            else
+            {
+                Console.WriteLine($"Reader has rows {reader.HasRows}");
+                List<Wiremit.Models.Transaction> transfers = new List<Wiremit.Models.Transaction>();
+                return transfers;
+            }
+        }
+        catch (Exception e)
+        {
+            Console.WriteLine(e);
+            return new List<Wiremit.Models.Transaction>();
+            ;
         }
     }
 }

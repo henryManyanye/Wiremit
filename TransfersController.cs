@@ -1,5 +1,6 @@
 using System.Net;
 using System.Threading.Tasks;
+using System.Transactions;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Hosting;
 using Wiremit.Models;
@@ -27,7 +28,7 @@ public class TransfersController : Controller
         TransferService transferService
     )
     {
-        Transaction transaction = new Transaction();
+        Wiremit.Models.Transaction transaction = new Wiremit.Models.Transaction();
 
         if (transfer.amount < 10 || transfer.amount > 1000)
         {
@@ -92,11 +93,20 @@ public class TransfersController : Controller
         return StatusCode(201, "Created.");
     }
 
-    // [HttpGet("transfers/{id}")]
-    // public async Task<IActionResult> GetTransfer(string id, TransferService transferService)
-    // {
-    //     return Ok();
-    // }
+    [HttpGet("transfers/{id}")]
+    public async Task<IActionResult> GetTransfer(string id, TransferService transferService)
+    {
+        List<Wiremit.Models.Transaction> transfers = await transferService.GetTransfer(id);
+        Console.WriteLine($"Transfer count {transfers.Count}");
+        if (transfers.Count == 1)
+        {
+            return Ok(transfers);
+        }
+        else
+        {
+            return StatusCode(404, "Transfer doesn't exist");
+        }
+    }
 
     // [HttpPatch("transfers/{id}/cancel")]
     // public async Task<IActionResult> CancelTransfer(string id, TransferService transferService)
