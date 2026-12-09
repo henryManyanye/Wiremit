@@ -108,11 +108,19 @@ public class TransfersController : Controller
         }
     }
 
-    // [HttpPatch("transfers/{id}/cancel")]
-    // public async Task<IActionResult> CancelTransfer(string id, TransferService transferService)
-    // {
-    //     return Ok();
-    // }
+    [HttpPatch("transfers/{id}/cancel")]
+    public async Task<IActionResult> CancelTransfer(string id, TransferService transferService)
+    {
+        int affectedRows = await transferService.CancelPendingTransfer(id);
+        if (affectedRows > 0)
+        {
+            return StatusCode(200, "Transfer cancelled.");
+        }
+        else
+        {
+            return StatusCode(409, "Transfer not pending.");
+        }
+    }
 
     [HttpGet("customers/{id:long}/transfers")]
     public async Task<IActionResult> GetCustomerTransfers(long id, TransferService transferService)

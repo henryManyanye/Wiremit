@@ -244,4 +244,33 @@ public class TransferService()
             ;
         }
     }
+
+    public async Task<int> CancelPendingTransfer(string id)
+    {
+        try
+        {
+            using (var connection = new SqliteConnection($"Filename={dbpath}"))
+            {
+                connection.Open();
+
+                using var command = connection.CreateCommand();
+                command.CommandText = $"""
+                        UPDATE transfers
+                        SET status = 'CANCELLED'
+                        WHERE id = $id;
+                    """;
+
+                command.Parameters.AddWithValue("$id", id);
+
+                int rows = command.ExecuteNonQuery();
+                Console.WriteLine($"Affected rows: {rows}");
+                return rows;
+            }
+        }
+        catch (SqliteException e)
+        {
+            Console.WriteLine(e);
+            return 0;
+        }
+    }
 }
