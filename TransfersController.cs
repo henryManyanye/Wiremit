@@ -75,7 +75,8 @@ public class TransfersController : Controller
         decimal total = transfer.amount + fee;
         string status = "PENDING";
         string createdAt = DateTime.Now.ToString(
-            "yyyy-MM-dd HH:MM:SS",
+            "yyyy-MM-dd HH:MM",
+            // "yyyy-MM-dd HH:MM:SS",
             System.Globalization.CultureInfo.InvariantCulture
         );
 
