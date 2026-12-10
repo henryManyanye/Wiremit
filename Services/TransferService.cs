@@ -299,4 +299,15 @@ public class TransferService()
             return true;
         }
     }
+
+    public decimal calculateFee(decimal amount)
+    {
+        decimal fee = Math.Round(amount * 0.03m, 2);
+        if (fee < 2)
+        {
+            fee = 2;
+        }
+
+        return fee;
+    }
 }
